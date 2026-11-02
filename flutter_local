@@ -1,0 +1,12 @@
+#!/bin/bash
+# Convenient wrapper to run this project using your local custom Flutter SDK from:
+# /Users/jiyadahammad/Desktop/Projects/open source/flutter
+
+FLUTTER_SDK="/Users/jiyadahammad/Desktop/Projects/open source/flutter/bin/flutter"
+
+if [ ! -f "$FLUTTER_SDK" ]; then
+  echo "Error: Flutter SDK not found at $FLUTTER_SDK"
+  exit 1
+fi
+
+"$FLUTTER_SDK" "$@"
