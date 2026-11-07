@@ -1,58 +1,57 @@
-# Flutter Issue #195744 Reproduction
+# Flutter Issue #195744 Reproduction & Verification
 
-Reproduction workspace for **[Issue #195744](https://github.com/flutter/flutter/issues/195744)**:
+Test and reproduction workspace for **[Issue #195744](https://github.com/flutter/flutter/issues/195744)**:
 > **DraggableScrollableSheet with snap: '_hold == null' assertion when a touch lifts during the snap**
 
 ---
 
-## Issue Summary
+## 1. Automated On-Device Test (Integration Test)
 
-When `snap: true` is enabled on `DraggableScrollableSheet`, interrupting an in-progress snap animation by touching the sheet and lifting the finger without dragging triggers an assertion failure in debug mode:
+To run the automated test directly on a connected physical device or booted simulator:
 
+```bash
+# List available device IDs:
+flutter devices
+
+# Run integration test on your device/simulator:
+flutter test integration_test/app_test.dart -d <device_id>
 ```
-'package:flutter/src/widgets/scrollable.dart': Failed assertion: line 908 pos 12: '_hold == null': is not true.
-```
 
-### Root Cause
-1. When a finger touches the sheet while it's snapping, `ScrollPositionWithSingleContext.hold()` creates a `HoldScrollActivity` and passes `holdCancelCallback` (`_disposeHold`).
-2. When the finger lifts without dragging, `ScrollableState._handleDragCancel()` is invoked and calls `_hold.cancel()`, which calls `position.goBallistic(0.0)`.
-3. In `_DraggableScrollableSheetPosition.goBallistic()`:
-   - Because `_shouldSnap()` is `true`, it bypasses `super.goBallistic(0.0)` and starts its own `AnimationController` for snapping.
-   - It only invokes `_dragCancelCallback?.call()`, which clears `_drag`, but **never disposes or cancels the active `HoldScrollActivity`**.
-4. Because the `HoldScrollActivity` was never replaced via `beginActivity` nor disposed, `_disposeHold()` does not run.
-5. Control returns to `ScrollableState._handleDragCancel()`, where `assert(_hold == null)` fails immediately.
+Example on iOS Simulator:
+```bash
+flutter test integration_test/app_test.dart -d 2FE69841-9261-4E7C-B540-DCF2E4F465CC
+```
+*(Result: Builds and runs on the target device, performing the drag and tap sequence automatically, verifying no assertion is thrown.)*
 
 ---
 
-## How to Reproduce
+## 2. Unit & Widget Tests
 
-### 1. Automated Tests
-
-#### Option A: Run Verified Assertion Test
-Verifies that the assertion error is thrown and caught when the gesture sequence runs:
+Run the full widget test suite locally:
 ```bash
 flutter test test/widget_test.dart
 ```
-*(Result: Passes, confirming that the bug reproduces and triggers `'_hold == null'` assertion)*
 
-#### Option B: Run Failing Test
-Runs the exact failing test from the issue description (`expect(tester.takeException(), isNull)`):
-```bash
-flutter test test/failing_repro_test.dart
-```
-*(Result: Fails with `_AssertionError: Failed assertion: line 908 pos 12: '_hold == null': is not true`)*
+Covers:
+1. Modal bottom sheet with snap (`snap: true`).
+2. Inline `DraggableScrollableSheet` with competing gesture recognizer.
+3. Tapping interactive items (`ListTile` with `onTap`) during snap animation.
 
 ---
 
-### 2. Interactive App (`flutter run`)
+## 3. Manual Device Testing (`flutter run`)
 
-Run the app in debug mode on macOS, simulator, emulator, or connected device:
+Launch the interactive app on your device:
 ```bash
 flutter run
 ```
 
+### Steps:
 1. Tap **"Open DraggableScrollableSheet Modal"**.
-2. Drag the bottom sheet slightly up or down so it is between snap points (e.g., between 1/3 and 2/3), then release your finger. The sheet begins snapping.
-3. While the sheet is snapping, quickly **tap** the sheet (touch down and touch up without dragging).
-4. The assertion `_hold == null` will trigger in the console / debug overlay.
-# flutter_issues
+2. Notice the live sheet extent bar (`Sheet Size: XX%`).
+3. Drag the sheet so it stops between snap sizes (e.g. around 45–50%) and release your finger (starts snapping).
+4. While the sheet is visibly snapping, tap on any line item (`Line 3`, `Line 5`, etc.).
+5. **Expected result**:
+   - The item tap is recorded and a green confirmation SnackBar appears.
+   - The status banner confirms: `All clear (No assertion thrown)`.
+   - In debug mode, no `_hold == null` assertion occurs.
