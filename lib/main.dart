@@ -1,5 +1,7 @@
 import 'dart:developer';
 
+import 'package:flutte_issue/repro_197984.dart';
+import 'package:flutte_issue/repro_material_197905.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -18,7 +20,7 @@ class ReproApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const ReproHomePage(),
+      home: const ReproMaterial197905(),
     );
   }
 }
